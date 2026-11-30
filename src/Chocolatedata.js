@@ -44,7 +44,7 @@ const RAW_BRANDS = [
       { name: "70% Cocoa – Intense Dark",                             price: 599, img: "chocolates/70-cocoa.png" },
       { name: "Chilli – Dark Chocolate",                              price: 599, img: "chocolates/chilli-dark.png" },
       { name: "Les Grandes – 34% Hazelnuts",                          price: 899, img: "chocolates/les-grandes.png" },
-      { name: "Swiss Classic – Milk Chocolate",                       price: 899, img: "chocolates/swiss-classic.png" },
+      { name: "Swiss Classic – Milk Chocolate",                       price: 599, img: "chocolates/swiss-classic.png" },
       { name: "Mint Intense – Dark Chocolate",                        price: 599, img: "chocolates/mint-intense.png" },
       { name: "Lindor – White Chocolate",                             price: 549, img: "chocolates/lindor-white.png" },
       { name: "Lindor – Milk Chocolate",                              price: 549, img: "chocolates/lindor-milk.png" },
@@ -112,10 +112,10 @@ const RAW_BRANDS = [
     keys: ["roshen"], // words used for automatic image matching
     logo: "chocolates/roshen-logo.png",
     products: [
-      { name: "Special",              price: 199, img: "chocolates/special.png" },
-      { name: "Bitter",               price: 179, img: "chocolates/bitter.png" },
-      { name: "White Chocolate",      price: 179, img: "chocolates/white-roshen.png" },
-      { name: "Milk Chocolate",       price: 179, img: "chocolates/milk-roshen.png" },
+      { name: "Special",              price: 360, img: "chocolates/special.png" },
+      { name: "Bitter",               price: 250, img: "chocolates/bitter.png" },
+      { name: "White Chocolate",      price: 250, img: "chocolates/white-roshen.png" },
+      { name: "Milk Chocolate",       price: 250, img: "chocolates/milk-roshen.png" },
       { name: "Caramel Chocolate",    price: 199, img: "chocolates/caramel-chocolate.png" },
       { name: "Dark Chocolate",       price: 179, img: "chocolates/dark-roshen.png" },
     ],

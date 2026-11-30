@@ -60,6 +60,10 @@ export const IMAGES = {
   juicesSwingLushLychee: img('swing1'),             // src/assets/drinks/swing1.png
   juicesSwingCoconutWater: img('swing2'),           // src/assets/drinks/swing2.png
   juicesSwingSlurpyMango: img('swing3'),            // src/assets/drinks/swing3.png
+  energyKitkat: img('kitkat'),                      // src/assets/drinks/kitkat.png
+  sparklingBarbican: img('barbican'),               // src/assets/drinks/barbican.png
+  sparklingFresher: img('fresher'),                 // src/assets/drinks/fresher.png
+
 };
 
 /* ---------- CATEGORY TABS ---------- */
@@ -107,6 +111,9 @@ const DRINKS_PRODUCTS = [
   { key: 'juicesSwingLushLychee', cat: 'juices', name: 'Swing Lush Lychee', sub: 'Juice & fruit drink', a: '#C97B84', b: '#F7D6DA', prices: { '1 pc': 10 } },
   { key: 'juicesSwingCoconutWater', cat: 'juices', name: 'Swing Coconut Water', sub: 'Juice & fruit drink', a: '#4F8F1C', b: '#EAF6D8', prices: { '1 pc': 10 } },
   { key: 'juicesSwingSlurpyMango', cat: 'juices', name: 'Swing Slurpy Mango', sub: 'Juice & fruit drink', a: '#F2B705', b: '#FF8A1F', prices: { '1 pc': 10 } },
+  { key: 'energyKitkat', cat: 'energy', name: 'KitKat', sub: 'Energy & coffee', a: '#E2001A', b: '#F5D5D8', prices: { '1 pc': 190 } },
+  { key: 'sparklingBarbican', cat: 'sparkling', name: 'Barbican', sub: 'Soft drink', a: '#1F5E2E', b: '#E0B66B', prices: { '1 pc': 150 } },
+  { key: 'sparklingFresher', cat: 'sparkling', name: 'Fresher', sub: 'Soft drink', a: '#E8B800', b: '#FFF1A8', prices: { '1 pc': 99 } },
 ];
 
 /* ---------- build the list used by Drinks.jsx (no need to edit below) ---------- */

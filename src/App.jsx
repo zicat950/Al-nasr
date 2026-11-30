@@ -6,10 +6,11 @@ import Navbar from './Navbar';
 import Hero from './Hero';
 import About from './About';
 import Dates from './Dates';
-import Nuts from './Nuts';
+import Nuts from './Nuts.jsx'; /* explicit ".jsx" so a same-named .js file can never be picked by mistake */
 import Chocolates from './Chocolates';
 import Gift from './Gift';
 import Drinks from './Drinks';
+import MoreProducts from './MoreProducts.jsx'; /* ".jsx" is required: there is also a MoreProducts.js (animations) */
 import Contact from './Contact';
 import Cart from './Cart';
 import Wishlist from './Wishlist';
@@ -62,11 +63,46 @@ function Placeholder({ title, showPath }) {
   );
 }
 
+/* If a page throws while rendering, show the real error ON THE PAGE instead of a blank/black screen. */
+class PageBoundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) { console.error('[Page crashed]', error, info); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    const e = this.state.error;
+    return (
+      <main style={{ minHeight: '60vh', padding: '56px 24px', background: '#f1f2ec', color: '#17251c', fontFamily: 'system-ui, sans-serif' }}>
+        <h1 style={{ margin: '0 0 12px' }}>This page hit an error</h1>
+        <p style={{ margin: '0 0 16px', opacity: 0.75 }}>Send a screenshot of the box below so it can be fixed.</p>
+        <pre style={{ whiteSpace: 'pre-wrap', background: '#fff', padding: 16, border: '1px solid #b5a689', borderRadius: 8, fontSize: 13 }}>
+          {String((e && (e.stack || e.message)) || e).slice(0, 1800)}
+        </pre>
+        <Link to="/">Back to home</Link>
+      </main>
+    );
+  }
+}
+
+/* Every page lives inside ONE wrapper element that is replaced as a whole on each route change.
+   GSAP's ScrollTrigger pins wrap sections in "pin-spacer" elements; without this wrapper React tries to
+   remove those sections one by one, fails, and the next page stays blank (navbar visible, page black).
+   "display: contents" means the wrapper adds no box, so your layout does not change. */
+function RouteShell({ children }) {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="route-shell" style={{ display: 'contents' }}>
+      <PageBoundary>{children}</PageBoundary>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <>
       <ScrollManager />
       <Navbar />
+      <RouteShell>
       <Routes>
         <Route path="/" element={<Home />} />
 
@@ -77,6 +113,7 @@ export default function App() {
         <Route path="/chocolates" element={<Chocolates key="chocolates-page" />} />
         <Route path="/gift-hampers" element={<Gift key="gift-page" />} />
         <Route path="/drinks-beverages" element={<Drinks key="drinks-page" shopHref="/search?q=drinks" />} />
+        <Route path="/more-products" element={<MoreProducts key="more-products-page" />} />
         <Route path="/contact" element={<Contact key="contact-page" />} />
 
         {/* shopping — the cart answers to every common address */}
@@ -90,6 +127,7 @@ export default function App() {
 
         <Route path="*" element={<Placeholder title="Page not found" showPath />} />
       </Routes>
+      </RouteShell>
     </>
   );
 }
