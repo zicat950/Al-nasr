@@ -765,3 +765,12 @@
     transition-duration: 0.01ms !important;
   }
 }
+.mp-page *, .mp-page *::before, .mp-page *::after {
+  opacity: 1 !important;
+  visibility: visible !important;
+  clip-path: none !important;
+}
+.mp-page .mp-card, .mp-page .mp-reveal, .mp-page .mp-word-in,
+.mp-page .mp-brand-item, .mp-page .mp-sc-copy > * {
+  transform: none !important;
+}

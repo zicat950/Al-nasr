@@ -34,7 +34,7 @@ const ANNOUNCEMENTS = [
 /*
   ROUTES USED BY THIS NAVBAR (each one needs a <Route> in your router):
   /  /about  /dates  /nuts-dry-fruits  /chocolates  /gift-hampers
-  /drinks-beverages  /contact  /search  /cart  /account  /wishlist
+  /drinks-beverages  /more-products  /contact  /search  /cart  /account  /wishlist
   The "?type=..." parts are only query strings — they never need their own route.
 */
 const NAV_ITEMS = [
@@ -76,6 +76,7 @@ const NAV_ITEMS = [
         { label: "Pecans", to: "/nuts-dry-fruits?type=pecans" },
         { label: "Dried Fruits", to: "/nuts-dry-fruits?type=dried-fruits" },
         { label: "Mixed Nuts", to: "/nuts-dry-fruits?type=mixed-nuts" },
+        { label: "More to Explore (Seeds & Spices)", to: "/more-products" },
       ],
     },
   },
@@ -132,6 +133,7 @@ const NAV_ITEMS = [
       ],
     },
   },
+  { label: "More to Explore", to: "/more-products" },
   { label: "Contact", to: "/contact" },
 ];
 

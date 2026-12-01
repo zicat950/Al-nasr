@@ -8,12 +8,8 @@ import "./MoreProducts.css";
 
 /* =====================================================================
    AL-NASR · MORE PRODUCTS PAGE   (src/MoreProducts.jsx)
-   ---------------------------------------------------------------------
-   IMAGES  ->  src/assets/
-   One import per product (same style as About.jsx).
-   Keep each file name below EXACTLY the same as the real file in
-   src/assets/  — if a name is different, change it here.
-   To swap a photo later, only change the file name on its import line.
+   IMAGES -> src/assets/more/   (file names must match EXACTLY, including
+   upper/lower case, because the online build is case-sensitive)
    ===================================================================== */
 import imgHazelNut   from "./assets/more/hazelnut.png";
 import imgBrazilNut  from "./assets/more/brazil-nut.png";
@@ -93,6 +89,14 @@ const Chars = ({ text }) =>
     </span>
   ));
 
+/* HashRouter-safe scroll: never put "#something" in the address bar,
+   because HashRouter would treat it as a page route. */
+function scrollToCollection(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const el = document.getElementById("mp-collection");
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export default function MoreProducts() {
   const root = useRef(null);
   const addedTimer = useRef(null);
@@ -108,9 +112,18 @@ export default function MoreProducts() {
     const html = document.documentElement;
     const prevBehavior = html.style.scrollBehavior;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) html.style.scrollBehavior = "smooth";
-    const cleanup = initMoreProducts(root.current);
+
+    let cleanup = () => {};
+    try {
+      const c = initMoreProducts(root.current);
+      if (typeof c === "function") cleanup = c;
+    } catch (err) {
+      // an animation problem must never hide the whole page
+      console.error("[MoreProducts] animation setup failed:", err);
+    }
+
     return () => {
-      cleanup();
+      try { cleanup(); } catch (err) { console.error("[MoreProducts] cleanup failed:", err); }
       html.style.scrollBehavior = prevBehavior;
       clearTimeout(addedTimer.current);
       clearTimeout(toastTimer.current);
@@ -125,16 +138,20 @@ export default function MoreProducts() {
           name: p.name,
           category: "More Products",
           slug: p.id,
-          weight: p.weight, // "100g"
-          price: p.price, // unit price in ₹
+          weight: p.weight,
+          price: p.price,
           image: p.img,
         },
         1
       );
 
       // photo flies into the navbar bag
-      const box = e && e.currentTarget ? e.currentTarget.closest(".mp-card")?.querySelector(".mp-card-img") : null;
-      flyToCart(box, p.img);
+      try {
+        const box = e && e.currentTarget ? e.currentTarget.closest(".mp-card")?.querySelector(".mp-card-img") : null;
+        flyToCart(box, p.img);
+      } catch (err) {
+        console.error("[MoreProducts] flyToCart failed:", err);
+      }
 
       setJustAdded(p.id);
       clearTimeout(addedTimer.current);
@@ -178,7 +195,7 @@ export default function MoreProducts() {
             Explore our exclusive collection of premium nuts, seeds, and authentic spices, carefully
             selected for quality and freshness.
           </p>
-          <a href="#mp-collection" className="mp-btn mp-btn-light mp-hero-cta">
+          <a href="#mp-collection" onClick={scrollToCollection} className="mp-btn mp-btn-light mp-hero-cta">
             Explore the Collection <ArrowRight size={16} />
           </a>
         </div>
@@ -197,7 +214,7 @@ export default function MoreProducts() {
           ))}
         </div>
 
-        <a href="#mp-collection" className="mp-scroll-cue" aria-label="Scroll to the collection">
+        <a href="#mp-collection" onClick={scrollToCollection} className="mp-scroll-cue" aria-label="Scroll to the collection">
           <span>Scroll</span>
           <i />
         </a>
@@ -305,7 +322,7 @@ export default function MoreProducts() {
             From carefully selected nuts to aromatic spices, discover ingredients that bring
             exceptional flavour and quality to every moment.
           </p>
-          <a href="#mp-collection" className="mp-btn mp-btn-solid">
+          <a href="#mp-collection" onClick={scrollToCollection} className="mp-btn mp-btn-solid">
             Shop the Collection <ArrowRight size={16} />
           </a>
         </div>
@@ -355,9 +372,6 @@ export default function MoreProducts() {
           </Link>
         </div>
       </section>
-
-      {/* The site footer is the one already rendered by your layout, so it is
-          not repeated here. */}
 
       {/* =================== ADDED TO CART CONFIRMATION =================== */}
       <AnimatePresence>
