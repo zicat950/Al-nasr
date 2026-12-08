@@ -123,6 +123,13 @@
   background: var(--nx-beige-d);
   border-color: var(--nx-beige-d);
 }
+.nx-btn:disabled,
+.nx-btn:disabled:hover {
+  background: rgba(68, 59, 48, 0.35);
+  border-color: transparent;
+  color: var(--nx-white);
+  cursor: not-allowed;
+}
 .nx-btn-light {
   background: var(--nx-white);
   border-color: var(--nx-white);
@@ -352,7 +359,7 @@
 }
 
 /* =====================================================================
-   03 · SHOP   (30 products · 250g / 1 KG)
+   03 · SHOP   (products · 100g / 1 KG)
    ===================================================================== */
 .nx-shop {
   background: var(--nx-white);
@@ -549,7 +556,8 @@
    RESPONSIVE
    ===================================================================== */
 @media (max-width: 1100px) {
-  .nx-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* tablets + phones: 3 products in one line */
+  .nx-shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nx-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -569,19 +577,63 @@
   .nx-gift-sub { right: 4%; }
 }
 
+/* ---------- MOBILE: 3 products per line, compact cards ---------- */
 @media (max-width: 560px) {
   .nx-cats { grid-template-columns: 1fr; }
-  /* products stay two-up on larger phones, one-up on small ones */
-  .nx-shop-grid { gap: 28px 12px; }
-  .nx-prod h3 { font-size: 1.1rem; }
-  .nx-prod-desc { font-size: 0.78rem; }
-  .nx-prod-foot { flex-direction: column; align-items: stretch; }
-  .nx-add { width: 100%; }
+
+  .nx-shop { padding-left: 12px; padding-right: 12px; }
+  .nx-shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)); /* 3 in one line */
+    gap: 22px 8px;
+  }
+
+  .nx-heart { top: 5px; right: 5px; width: 28px; height: 28px; }
+  .nx-heart svg { width: 14px; height: 14px; }
+
+  .nx-prod h3 {
+    font-size: 0.92rem;
+    line-height: 1.15;
+    margin: 10px 0 4px;
+  }
+  .nx-prod-desc {
+    font-size: 0.64rem;
+    line-height: 1.4;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .nx-weights { gap: 4px; margin-bottom: 8px; }
+  .nx-weights button {
+    min-height: 32px;
+    padding: 6px 0;
+    font-size: 0.56rem;
+    letter-spacing: 0.02em;
+  }
+
+  .nx-prod-foot { flex-direction: column; align-items: stretch; gap: 6px; }
+  .nx-prod-foot strong { font-size: 1.05rem; text-align: center; }
+  .nx-add {
+    width: 100%;
+    padding: 9px 2px;
+    font-size: 0.54rem;
+    letter-spacing: 0.04em;
+    gap: 4px;
+  }
+  .nx-add svg { width: 11px; height: 11px; }
+
   .nx-btn { padding: 15px 22px; }
   .nx-toast { bottom: 16px; }
 }
+
+/* very small phones: still 3 in a line, slightly tighter */
 @media (max-width: 380px) {
-  .nx-shop-grid { grid-template-columns: 1fr; }
+  .nx-shop { padding-left: 8px; padding-right: 8px; }
+  .nx-shop-grid { gap: 20px 6px; }
+  .nx-prod h3 { font-size: 0.84rem; }
+  .nx-weights button { font-size: 0.5rem; }
 }
 
 /* =====================================================================

@@ -84,7 +84,8 @@
   width: 40px; height: 40px; display: grid; place-items: center;
   background: none; border: 0; border-radius: 50%; cursor: pointer; color: var(--c-ink);
 }
-.ct-remove:hover { color: var(--c-gold); background: rgba(181, 166, 137, 0.18); }
+.ct-remove:hover:not(:disabled) { color: var(--c-gold); background: rgba(181, 166, 137, 0.18); }
+.ct-remove:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* delivery form */
 .ct-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
@@ -128,6 +129,15 @@
 .ct-pay__dot { width: 18px; height: 18px; border: 1px solid var(--c-beige); border-radius: 50%; position: relative; }
 .ct-pay__opt.is-on .ct-pay__dot { border-color: var(--c-olive); }
 .ct-pay__opt.is-on .ct-pay__dot::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--c-olive); }
+
+/* online payment info box */
+.ct-online {
+  display: flex; align-items: flex-start; gap: 14px; margin-top: 14px; padding: 16px 18px;
+  background: rgba(52, 70, 56, 0.06); border: 1px solid var(--c-line); border-left: 3px solid var(--c-olive);
+}
+.ct-online svg { flex: none; margin-top: 2px; color: var(--c-olive); }
+.ct-online p { margin: 0; font-size: 13.5px; line-height: 1.6; color: rgba(38, 55, 45, 0.85); }
+
 .ct-notice {
   margin: 14px 0 0; padding: 12px 14px; font-size: 13.5px; line-height: 1.5;
   background: rgba(155, 44, 44, 0.07); border-left: 3px solid var(--c-err); color: var(--c-ink);
@@ -153,7 +163,8 @@
   font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase;
 }
 .ct-total strong { font-family: var(--c-serif); font-size: 28px; letter-spacing: 0; text-transform: none; font-weight: 500; }
-.ct-secure { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 12px; color: rgba(38, 55, 45, 0.7); }
+.ct-secure { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; font-size: 12px; line-height: 1.45; color: rgba(38, 55, 45, 0.7); }
+.ct-secure svg { flex: none; margin-top: 1px; }
 
 .ct-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -172,7 +183,8 @@
   display: block; margin: 12px auto 0; padding: 10px; background: none; border: 0; cursor: pointer;
   font: inherit; font-size: 12px; letter-spacing: 0.1em; color: rgba(38, 55, 45, 0.65); text-decoration: underline;
 }
-.ct-clear:hover { color: var(--c-gold); }
+.ct-clear:hover:not(:disabled) { color: var(--c-gold); }
+.ct-clear:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* empty + done */
 .ct-empty, .ct-done { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; color: var(--c-olive); }
@@ -184,7 +196,20 @@
 .ct-done__box div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; }
 .ct-done__box b { font-weight: 500; }
 .ct-done__total { margin-top: 8px; padding-top: 12px !important; border-top: 1px solid var(--c-line); font-size: 16px !important; }
-.ct-done__box small { display: block; margin-top: 10px; color: rgba(38, 55, 45, 0.7); }
+.ct-done__box small { display: block; margin-top: 10px; color: rgba(38, 55, 45, 0.7); word-break: break-all; }
+
+/* WhatsApp button on the thank-you page */
+.ct-wa {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: min(440px, 100%); min-height: 52px; padding: 14px 24px;
+  background: #1f8f4e; color: #fff; border: 1px solid #1f8f4e;
+  font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
+  touch-action: manipulation;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+.ct-wa:hover { background: transparent; color: #1f8f4e; }
+.ct-wa-hint { margin-top: 10px; }
+.ct-done__continue { margin-top: 22px; }
 
 .ct a:focus-visible, .ct button:focus-visible { outline: 1px solid var(--c-gold); outline-offset: 3px; }
 
@@ -201,4 +226,5 @@
   .ct-name { font-size: 18px; }
   .ct-pay__opt { padding: 14px; gap: 12px; grid-template-columns: 40px minmax(0, 1fr) 18px; }
   .ct-empty-links .ct-btn { width: 100%; }
+  .ct-online { padding: 14px; }
 }

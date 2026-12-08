@@ -32,7 +32,8 @@ function ScrollManager() {
   return null;
 }
 
-/* The home page keeps your original stack of sections, unchanged */
+/* The home page keeps your original stack of sections.
+   "More to Explore" now sits right after Drinks, so it shows while scrolling down. */
 function Home() {
   return (
     <>
@@ -43,6 +44,7 @@ function Home() {
       <Chocolates key="chocolates" />
       <Gift key="gift" />
       <Drinks key="drinks" shopHref="/search?q=drinks" />
+      <MoreProducts key="more-products" embedded />
       <Contact key="contact" />
     </>
   );

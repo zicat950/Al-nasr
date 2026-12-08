@@ -547,17 +547,95 @@
   .dt-comp img,
   .dt-comp .dt-ph { aspect-ratio: 1 / 1; }
   .dt-hero-desc { display: none; }
-
-
 }
 
 @media (max-width: 560px) {
-  .dt-cards,
-  .dt-shop-grid { grid-template-columns: 1fr; }
+  .dt-cards { grid-template-columns: 1fr; }
   .dt-comps { grid-template-columns: repeat(2, minmax(0, 140px)); }
   .dt-btn { padding: 15px 22px; }
-  .dt-add { padding: 13px 14px; }
   .dt-toast { bottom: 16px; }
+}
+
+/* =====================================================================
+   MOBILE SHOP — 3 PRODUCTS PER ROW (compact cards)
+   ===================================================================== */
+@media (max-width: 700px) {
+  .dt-shop.dt-section { padding-left: 10px; padding-right: 10px; }
+  .dt-shop .dt-head { margin-bottom: 28px; }
+
+  .dt-shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 8px;
+  }
+
+  .dt-prod-img { aspect-ratio: 1 / 1; }
+
+  /* heart */
+  .dt-heart {
+    top: 5px;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+  }
+  .dt-heart svg { width: 12px; height: 12px; }
+
+  /* name */
+  .dt-prod h3 {
+    font-size: 0.82rem;
+    line-height: 1.2;
+    margin: 8px 0 3px;
+    letter-spacing: 0;
+  }
+
+  /* description: max 2 lines */
+  .dt-prod-desc {
+    font-size: 0.58rem;
+    line-height: 1.4;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 0 0 auto;
+    min-height: 2.8em;
+  }
+
+  /* weight buttons */
+  .dt-weights { gap: 4px; margin-bottom: 8px; }
+  .dt-weights button {
+    padding: 6px 0;
+    font-size: 0.56rem;
+    letter-spacing: 0.02em;
+  }
+
+  /* price on top, Add button full width below */
+  .dt-prod-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: auto;
+  }
+  .dt-prod-foot strong {
+    font-size: 0.95rem;
+    text-align: center;
+    line-height: 1;
+  }
+  .dt-add {
+    width: 100%;
+    padding: 8px 4px;
+    gap: 4px;
+    font-size: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+  .dt-add svg { width: 11px; height: 11px; flex-shrink: 0; }
+}
+
+/* very small phones */
+@media (max-width: 360px) {
+  .dt-shop-grid { gap: 18px 6px; }
+  .dt-prod h3 { font-size: 0.74rem; }
+  .dt-add { font-size: 0.46rem; }
+  .dt-add svg { display: none; }
 }
 
 /* =====================================================================

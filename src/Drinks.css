@@ -355,14 +355,14 @@
 .shop__tab.is-active { background: var(--s-green); border-color: var(--s-green); color: #fff; }
 .shop__tab:focus-visible, .shop__add:focus-visible, .shop__select:focus-visible, .shop__qty button:focus-visible { outline: 3px solid #35D6C5; outline-offset: 2px; }
 
+/* grid: 4 desktop · 3 tablet · 3 mobile (compact) */
 .shop__grid { display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1280px; margin: 0 auto; }
 @media (max-width: 1199px) { .shop__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 860px)  { .shop__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
-@media (max-width: 380px)  { .shop__grid { grid-template-columns: 1fr; } }
 
 .shop__card {
   display: flex; flex-direction: column; padding: 14px; background: #fff; border: 1px solid var(--s-line);
   border-radius: 6px; transition: transform .3s ease, box-shadow .3s ease;
+  min-width: 0;
 }
 .shop__card:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(16, 61, 56, .12); }
 .shop__media {
@@ -427,4 +427,74 @@
 .shop__toast button {
   min-height: 36px; padding: 0 14px; border: 0; border-radius: 3px; background: #C5D93A; color: #071F20;
   font: inherit; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+}
+
+/* ═════════════ MOBILE SHOP — 3 PRODUCTS PER ROW (compact cards) ═════════════ */
+@media (max-width: 700px) {
+  .shop { padding-left: 10px; padding-right: 10px; }
+  .shop__head { margin-bottom: 1.2rem; }
+
+  /* category tabs: one swipeable line instead of wrapping */
+  .shop__tabs {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    scrollbar-width: none;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+  .shop__tabs::-webkit-scrollbar { display: none; }
+  .shop__tab { flex: none; min-height: 40px; padding: 0 .9rem; font-size: .78rem; white-space: nowrap; }
+
+  .shop__grid { gap: 14px 8px; }
+
+  .shop__card { padding: 6px; border-radius: 5px; }
+  .shop__card:hover { transform: none; box-shadow: none; }
+  .shop__media { margin-bottom: 7px; }
+
+  /* heart */
+  .shop__wish { top: 4px; right: 4px; width: 24px; height: 24px; }
+  .shop__wish svg { width: 12px; height: 12px; }
+
+  /* name + sub */
+  .shop .shop__name {
+    font-size: .74rem;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.4em;
+  }
+  .shop .shop__sub {
+    font-size: .56rem;
+    margin: 2px 0 6px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+  }
+
+  /* size select + quantity stacked, each full width */
+  .shop__row { flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .shop__select { min-height: 28px; padding: 0 4px; font-size: .6rem; }
+  .shop__qty { width: 100%; justify-content: space-between; }
+  .shop__qty button { width: 28px; height: 26px; font-size: .9rem; }
+  .shop__qty span { font-size: .7rem; min-width: 16px; }
+
+  /* price + add */
+  .shop__price { margin-bottom: 6px; font-size: .85rem; text-align: center; }
+  .shop__add { min-height: 32px; font-size: .5rem; letter-spacing: .05em; padding: 0 2px; }
+
+  /* css-drawn can / bottle text smaller */
+  .pack__body b { font-size: .46rem; }
+  .pack__body i { font-size: .34rem; }
+
+  .shop__toast { bottom: 14px; font-size: .8rem; padding: 10px 12px; }
+}
+
+/* very small phones: still 3 per row, a little tighter */
+@media (max-width: 360px) {
+  .shop__grid { gap: 12px 6px; }
+  .shop .shop__name { font-size: .68rem; }
+  .shop__add { font-size: .46rem; }
 }

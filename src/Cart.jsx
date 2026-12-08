@@ -1,48 +1,43 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Minus, Plus, X, ShoppingBag, ArrowLeft, Banknote, CreditCard, MessageCircle, Check, ShieldCheck, QrCode, Copy,
+  Minus, Plus, X, ShoppingBag, ArrowLeft, Banknote, MessageCircle, Check, ShieldCheck, QrCode, Lock,
 } from "lucide-react";
 import { useCart } from "./CartContext";
-import { makeQr } from "./qr";
 import "./Cart.css";
-import "./cartPay.css";
 
 /* ------------------------------------------------------------------ */
 /*  SETTINGS — edit these                                              */
 /* ------------------------------------------------------------------ */
 
-/** WhatsApp number that receives orders: digits only, with country code (e.g. "919876543210").
-    Leave "" to disable the WhatsApp option. */
-const WHATSAPP_NUMBER = "";
+/** WhatsApp number that receives every confirmed order (digits only, with country code). */
+const WHATSAPP_NUMBER = "917558028950";
 
 const STORE_NAME = "AL NASR";
 
-/** UPI payment (scan & pay) — the QR code always carries the EXACT order total.
-    UPI_ID  : your UPI ID / VPA exactly as it appears in your bank or PhonePe/GPay business app,
-              e.g. "alnasr@okhdfcbank". Leave "" to switch the option off.
-    UPI_NAME: the name customers should see when they pay (your shop / account name). */
-const UPI_ID = "";
-const UPI_NAME = "AL NASR";
+/** URL of your payment server (see server.js). Put VITE_API_URL in your .env file,
+    e.g. VITE_API_URL=https://api.yourshop.com/api   (for local testing: http://localhost:5000/api) */
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-/** Prices are shown in Indian Rupees (₹).
-    (If you prefer your old shared formatter, replace this with:
-     import { formatPrice } from "./products";) */
+/** Prices are shown in Indian Rupees (₹). */
 const formatPrice = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 const PAYMENT_METHODS = [
+  {
+    id: "online",
+    label: "Pay online",
+    hint: "UPI, QR, GPay, PhonePe, cards & netbanking — verified automatically",
+    icon: QrCode,
+  },
   { id: "cod", label: "Cash on delivery", hint: "Pay when your order arrives", icon: Banknote },
-  { id: "upi", label: "UPI — scan & pay", hint: "Scan the QR with GPay, PhonePe, Paytm or any UPI app", icon: QrCode },
-  { id: "online", label: "Card / online payment", hint: "Secure payment through your payment provider", icon: CreditCard },
-  { id: "whatsapp", label: "Order on WhatsApp", hint: "Send your order to us and confirm by chat", icon: MessageCircle },
 ];
 
 /* ------------------------------------------------------------------ */
 
 const EMPTY_FORM = { name: "", phone: "", email: "", address: "", city: "", notes: "" };
 
-/* "Ajwa Premium (250g)" — name with the chosen weight */
-const label = (i) => (i.weight ? `${i.name} (${i.weight})` : i.name);
+/* name with the chosen weight (only added if the name does not already show it) */
+const label = (i) => (i.weight && !/\(/.test(i.name) ? `${i.name} (${i.weight})` : i.name);
 
 function validate(f) {
   const e = {};
@@ -54,91 +49,101 @@ function validate(f) {
   return e;
 }
 
-/** upi://pay link with the exact amount (2 decimals) — this is what the QR code contains */
-function upiLink(amount, orderId) {
-  const q = (v) => encodeURIComponent(v).replace(/%40/g, "@");
-  return (
-    `upi://pay?pa=${q(UPI_ID)}&pn=${q(UPI_NAME)}&am=${Number(amount).toFixed(2)}` +
-    `&cu=INR&tn=${q(`${STORE_NAME} order ${orderId}`)}&tr=${q(orderId)}`
-  );
+/* loads Razorpay's checkout script once */
+const loadRazorpay = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+
+/**
+ * Opens the payment popup and resolves with the VERIFIED payment details,
+ * or null if the customer closed the popup / the payment was not verified.
+ * Throws an Error with a readable message if something fails before the popup.
+ */
+async function payOnline(order) {
+  const loaded = await loadRazorpay();
+  if (!loaded) throw new Error("Could not load the payment window. Check your internet and try again.");
+
+  // 1) ask our server to create the payment order
+  const res = await fetch(`${API_URL}/create-order`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      orderId: order.id,
+      amount: order.subtotal,
+      items: order.items,
+      customer: order.customer,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not start the payment. Please try again.");
+
+  // 2) open the payment popup on our own page
+  return new Promise((resolve) => {
+    const rzp = new window.Razorpay({
+      key: data.keyId,
+      amount: data.amount,
+      currency: "INR",
+      name: STORE_NAME,
+      description: `Order ${order.id}`,
+      order_id: data.razorpayOrderId,
+      prefill: {
+        name: order.customer.name,
+        email: order.customer.email,
+        contact: order.customer.phone,
+      },
+      notes: { orderId: order.id },
+      theme: { color: "#344638" },
+      // 3) payment done → our server checks the signature
+      handler: async (resp) => {
+        try {
+          const v = await fetch(`${API_URL}/verify-payment`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...resp, order }),
+          });
+          const vd = await v.json().catch(() => ({}));
+          resolve(v.ok && vd.verified ? resp : null);
+        } catch {
+          resolve(null);
+        }
+      },
+      modal: { ondismiss: () => resolve(null) },
+    });
+    rzp.open();
+  });
 }
 
-function QrSvg({ text }) {
-  const qr = useMemo(() => {
-    try { return makeQr(text); } catch (e) { return null; }
-  }, [text]);
-  if (!qr) return <p className="ct-upi__err">Could not create the QR code. Please use another payment option.</p>;
-  const quiet = 3;
-  const dim = qr.size + quiet * 2;
-  let d = "";
-  qr.modules.forEach((row, y) => row.forEach((on, x) => {
-    if (on) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
-  }));
-  return (
-    <svg className="ct-upi__qr" viewBox={`0 0 ${dim} ${dim}`} shapeRendering="crispEdges" role="img" aria-label="UPI payment QR code">
-      <rect width={dim} height={dim} fill="#fff" />
-      <path d={d} fill="#000" />
-    </svg>
-  );
-}
-
-function UpiPanel({ amount, orderId, ref_, setRef, error }) {
-  const link = upiLink(amount, orderId);
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(UPI_ID);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch (e) { /* clipboard blocked */ }
-  };
-  return (
-    <div className="ct-upi">
-      <div className="ct-upi__scan">
-        <QrSvg text={link} />
-        <p className="ct-upi__amount">Pay exactly <strong>{formatPrice(amount)}</strong></p>
-      </div>
-      <div className="ct-upi__info">
-        <ol>
-          <li>Open GPay, PhonePe, Paytm or any UPI app and tap <b>Scan</b>.</li>
-          <li>Scan this code. The amount <b>{formatPrice(amount)}</b> is filled in for you.</li>
-          <li>Pay, then type the <b>UTR / transaction ID</b> from the receipt below.</li>
-        </ol>
-        <div className="ct-upi__id">
-          <span>UPI ID</span>
-          <b>{UPI_ID}</b>
-          <button type="button" onClick={copy} aria-label="Copy UPI ID">
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-          </button>
-        </div>
-        <a className="ct-upi__app" href={link}>Open UPI app on this phone</a>
-        <label className={`ct-field${error ? " has-error" : ""}`}>
-          <span>UTR / transaction ID</span>
-          <input
-            value={ref_}
-            onChange={(e) => setRef(e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 30))}
-            inputMode="text"
-            autoComplete="off"
-            placeholder="e.g. 412345678901"
-          />
-          {error && <small role="alert">{error}</small>}
-        </label>
-        <p className="ct-upi__note">Your order is confirmed after we match this payment in our account.</p>
-      </div>
-    </div>
-  );
-}
-
+/* the message that is sent to the shop's WhatsApp */
 function buildOrderText(order) {
   const lines = order.items.map((i) => `• ${label(i)} × ${i.qty} — ${formatPrice(i.price * i.qty)}`);
+  const payLines =
+    order.payment === "online"
+      ? [
+          "Payment: PAID ONLINE ✅ (verified)",
+          `Payment ID: ${order.paymentRef}`,
+          `Amount paid: ${formatPrice(order.subtotal)}`,
+        ]
+      : ["Payment: Cash on delivery (pay when the order arrives)"];
+
   return [
-    `New order ${order.id} — ${STORE_NAME}`,
+    `*New order ${order.id} — ${STORE_NAME}*`,
+    `Date: ${new Date(order.date).toLocaleString("en-IN")}`,
     "",
+    "*Items*",
     ...lines,
     "",
-    `Subtotal: ${formatPrice(order.subtotal)}`,
-    `Payment: ${order.paymentLabel}${order.paymentRef ? ` (ref ${order.paymentRef})` : ""}`,
+    `*Total: ${formatPrice(order.subtotal)}*`,
     "",
+    "*Payment*",
+    ...payLines,
+    "",
+    "*Delivery details*",
     `Name: ${order.customer.name}`,
     `Phone: ${order.customer.phone}`,
     order.customer.email ? `Email: ${order.customer.email}` : null,
@@ -146,6 +151,9 @@ function buildOrderText(order) {
     order.customer.notes ? `Notes: ${order.customer.notes}` : null,
   ].filter((l) => l !== null).join("\n");
 }
+
+const whatsappUrl = (order) =>
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderText(order))}`;
 
 function saveOrder(order) {
   try {
@@ -159,23 +167,18 @@ function saveOrder(order) {
 
 /**
  * Cart page — route: /cart
- *
- * Props (optional):
- *   onPayOnline(order) → async function that opens your payment gateway (Stripe, Razorpay, Telr, …)
- *                        and resolves true when the payment succeeded. Until you pass this,
- *                        the "Card / online payment" option explains that it is not connected yet.
+ * Payment: Pay online (verified automatically by the server) or Cash on delivery.
+ * The order is placed ONLY after the online payment is verified.
  */
-export default function Cart({ onPayOnline }) {
+export default function Cart() {
   const { items, count, subtotal, setQty, remove, clear } = useCart();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
-  const [payment, setPayment] = useState("cod");
+  const [payment, setPayment] = useState("online");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [placed, setPlaced] = useState(null);
   const [orderId] = useState(() => `AN-${Date.now().toString(36).toUpperCase()}`);
-  const [upiRef, setUpiRef] = useState("");
-  const [upiErr, setUpiErr] = useState("");
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -187,11 +190,15 @@ export default function Cart({ onPayOnline }) {
     setPlaced(order);
     clear();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    // if the phone blocks this popup, the thank-you page has a WhatsApp button
+    try { window.open(whatsappUrl(order), "_blank", "noopener"); } catch { /* ignore */ }
   };
 
   const placeOrder = async (ev) => {
     ev.preventDefault();
+    if (busy) return;
     setNotice("");
+
     const errs = validate(form);
     setErrors(errs);
     if (Object.keys(errs).length) {
@@ -201,19 +208,6 @@ export default function Cart({ onPayOnline }) {
     }
 
     const method = PAYMENT_METHODS.find((m) => m.id === payment);
-
-    if (payment === "upi") {
-      if (!UPI_ID) {
-        setNotice("UPI payment isn't set up yet. Add your UPI ID at the top of Cart.jsx, or choose another payment option.");
-        return;
-      }
-      if (!/^[A-Za-z0-9]{8,30}$/.test(upiRef)) {
-        setUpiErr("Enter the UTR / transaction ID from your UPI app after paying");
-        document.querySelector(".ct-upi input")?.focus();
-        return;
-      }
-    }
-
     const order = {
       id: orderId,
       date: new Date().toISOString(),
@@ -222,39 +216,32 @@ export default function Cart({ onPayOnline }) {
       customer: { ...form },
       payment,
       paymentLabel: method.label,
-      ...(payment === "upi" ? { paymentRef: upiRef, paymentStatus: "awaiting-verification" } : {}),
     };
 
-    if (payment === "whatsapp") {
-      if (!WHATSAPP_NUMBER) {
-        setNotice("WhatsApp ordering isn't set up yet. Add your number at the top of Cart.jsx, or choose another payment option.");
-        return;
-      }
-      // opened directly from the click so mobile browsers don't block it
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderText(order))}`, "_blank", "noopener");
-      finish(order);
-      return;
-    }
-
+    /* ----- online: pay first, order is placed only after verification ----- */
     if (payment === "online") {
-      if (!onPayOnline) {
-        setNotice("Online card payment isn't connected yet. Please choose Cash on delivery or WhatsApp for now.");
-        return;
-      }
       setBusy(true);
       try {
-        const ok = await onPayOnline(order);
-        if (ok) finish({ ...order, paid: true });
-        else setNotice("Payment was not completed. You have not been charged.");
-      } catch {
-        setNotice("Something went wrong with the payment. Please try again.");
+        const paid = await payOnline(order);
+        if (paid) {
+          finish({
+            ...order,
+            paymentRef: paid.razorpay_payment_id,
+            paymentStatus: "paid-verified",
+          });
+        } else {
+          setNotice("Payment was not completed, so no order was placed and you have not been charged. You can try again.");
+        }
+      } catch (err) {
+        setNotice(err.message || "Something went wrong with the payment. Please try again.");
       } finally {
         setBusy(false);
       }
       return;
     }
 
-    finish(order); // cash on delivery
+    /* ----- cash on delivery ----- */
+    finish(order);
   };
 
   /* ---------- order confirmed ---------- */
@@ -264,8 +251,9 @@ export default function Cart({ onPayOnline }) {
         <span className="ct-done__icon"><Check size={30} strokeWidth={1.6} /></span>
         <h1 className="ct-title">Thank you, {placed.customer.name.split(" ")[0]}</h1>
         <p className="ct-muted">
-          Your order <strong>{placed.id}</strong> has been received
-          {placed.payment === "whatsapp" ? " — please finish the chat on WhatsApp to confirm it" : ""}.
+          Your order <strong>{placed.id}</strong> has been placed
+          {placed.payment === "online" ? " and your payment is confirmed" : ""}. Your order details were sent to
+          our WhatsApp.
         </p>
         <div className="ct-done__box">
           {placed.items.map((i) => (
@@ -274,11 +262,14 @@ export default function Cart({ onPayOnline }) {
           <div className="ct-done__total"><span>Total</span><b>{formatPrice(placed.subtotal)}</b></div>
           <small>
             Payment: {placed.paymentLabel}
-            {placed.paid ? " (paid)" : ""}
-            {placed.paymentRef ? ` · ref ${placed.paymentRef} · we are verifying your payment` : ""}
+            {placed.paymentRef ? ` · paid ✔ · ID ${placed.paymentRef}` : ""}
           </small>
         </div>
-        <Link to="/" className="ct-btn">Continue shopping</Link>
+        <a className="ct-wa" href={whatsappUrl(placed)} target="_blank" rel="noopener noreferrer">
+          <MessageCircle size={18} strokeWidth={1.6} /> Send order details on WhatsApp
+        </a>
+        <p className="ct-muted ct-wa-hint">WhatsApp did not open? Tap the button above.</p>
+        <Link to="/" className="ct-btn ct-done__continue">Continue shopping</Link>
       </main>
     );
   }
@@ -347,11 +338,11 @@ export default function Cart({ onPayOnline }) {
                     <span className="ct-unit">{formatPrice(it.price)}</span>
 
                     <div className="ct-qty" role="group" aria-label={`Quantity for ${it.name}`}>
-                      <button type="button" onClick={() => setQty(it.id, it.qty - 1)} disabled={it.qty <= 1} aria-label="Decrease quantity">
+                      <button type="button" onClick={() => setQty(it.id, it.qty - 1)} disabled={it.qty <= 1 || busy} aria-label="Decrease quantity">
                         <Minus size={14} />
                       </button>
                       <span aria-live="polite">{it.qty}</span>
-                      <button type="button" onClick={() => setQty(it.id, it.qty + 1)} aria-label="Increase quantity">
+                      <button type="button" onClick={() => setQty(it.id, it.qty + 1)} disabled={busy} aria-label="Increase quantity">
                         <Plus size={14} />
                       </button>
                     </div>
@@ -359,7 +350,7 @@ export default function Cart({ onPayOnline }) {
 
                   <div className="ct-line">
                     <strong>{formatPrice(it.price * it.qty)}</strong>
-                    <button type="button" className="ct-remove" onClick={() => remove(it.id)} aria-label={`Remove ${it.name}`}>
+                    <button type="button" className="ct-remove" onClick={() => remove(it.id)} disabled={busy} aria-label={`Remove ${it.name}`}>
                       <X size={16} />
                     </button>
                   </div>
@@ -387,28 +378,35 @@ export default function Cart({ onPayOnline }) {
             <div className="ct-pay" role="radiogroup" aria-label="Payment method">
               {PAYMENT_METHODS.map((m) => {
                 const Icon = m.icon;
-                const off = (m.id === "whatsapp" && !WHATSAPP_NUMBER) || (m.id === "upi" && !UPI_ID);
                 return (
-                  <label key={m.id} className={`ct-pay__opt${payment === m.id ? " is-on" : ""}${off ? " is-off" : ""}`}>
+                  <label key={m.id} className={`ct-pay__opt${payment === m.id ? " is-on" : ""}`}>
                     <input
                       type="radio"
                       name="payment"
                       value={m.id}
                       checked={payment === m.id}
-                      onChange={() => { setPayment(m.id); setNotice(""); setUpiErr(""); }}
+                      disabled={busy}
+                      onChange={() => { setPayment(m.id); setNotice(""); }}
                     />
                     <span className="ct-pay__icon"><Icon size={20} strokeWidth={1.4} /></span>
                     <span className="ct-pay__txt">
                       <strong>{m.label}</strong>
-                      <small>{off ? "Not set up yet" : m.hint}</small>
+                      <small>{m.hint}</small>
                     </span>
                     <span className="ct-pay__dot" aria-hidden="true" />
                   </label>
                 );
               })}
             </div>
-            {payment === "upi" && UPI_ID && (
-              <UpiPanel amount={subtotal} orderId={orderId} ref_={upiRef} setRef={(v) => { setUpiRef(v); setUpiErr(""); }} error={upiErr} />
+
+            {payment === "online" && (
+              <div className="ct-online">
+                <Lock size={18} strokeWidth={1.5} />
+                <p>
+                  Tap <b>Pay {formatPrice(subtotal)} securely</b>. A secure payment window opens right here on
+                  this site. Your order is placed <b>automatically</b> only after your payment is verified.
+                </p>
+              </div>
             )}
             {notice && <p className="ct-notice" role="alert">{notice}</p>}
           </section>
@@ -428,10 +426,19 @@ export default function Cart({ onPayOnline }) {
           </dl>
           <div className="ct-total"><span>Total</span><strong>{formatPrice(subtotal)}</strong></div>
           <button type="submit" className="ct-btn ct-btn-block" disabled={busy}>
-            {busy ? "Processing…" : payment === "whatsapp" ? "Send order on WhatsApp" : payment === "upi" ? "I have paid · Place order" : payment === "online" ? "Pay now" : "Place order"}
+            {busy
+              ? "Waiting for payment…"
+              : payment === "online"
+                ? `Pay ${formatPrice(subtotal)} securely`
+                : "Place order"}
           </button>
-          <p className="ct-secure"><ShieldCheck size={15} /> Your details are only used to deliver your order.</p>
-          <button type="button" className="ct-clear" onClick={clear}>Clear bag</button>
+          <p className="ct-secure">
+            <ShieldCheck size={15} />
+            {payment === "online"
+              ? "Payments are processed securely by Razorpay. We never see your card or UPI PIN."
+              : "Your order details are sent to us on WhatsApp after you place the order."}
+          </p>
+          <button type="button" className="ct-clear" onClick={clear} disabled={busy}>Clear bag</button>
         </aside>
       </form>
     </main>

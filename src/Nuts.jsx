@@ -30,7 +30,7 @@ const TYPES = {
   pecans: { label: "Pecans", test: /pecan/ },
   "dried-fruits": {
     label: "Dried Fruits",
-    test: /mango|blackberry|jackfruit|kishmish|dry-dates|munnaka|kiwi|strawberry|pineapple|vegetable/,
+    test: /mango|orange|blackberry|jackfruit|kishmish|dry-dates|munnaka|kiwi|strawberry|pineapple|vegetable/,
   },
   "mixed-nuts": { label: "Mixed Nuts", test: /mix/ },
   seeds: { label: "Seeds & Beans", test: /seed|protein/ },
@@ -38,10 +38,10 @@ const TYPES = {
 
 const CATEGORY_CARDS = [
   { type: "almonds", text: "Crisp, naturally sweet and gently roasted." },
-  { type: "cashews", text: "Creamy whole cashews, plain or peppered." },
+  { type: "cashews", text: "Creamy whole cashews, plain, roasted, salted or peppered." },
   { type: "pistachios", text: "Vivid green pistachios, in shell or shelled." },
   { type: "walnuts", text: "Tender kernels with a mellow, sweet depth." },
-  { type: "dried-fruits", text: "Mango, kiwi, strawberry, raisins and more." },
+  { type: "dried-fruits", text: "Mango, orange, kiwi, strawberry, raisins and more." },
   { type: "seeds", text: "Sunflower, pumpkin, flax and protein beans." },
 ];
 
@@ -90,6 +90,7 @@ export default function Nuts() {
   const [liked, setLiked] = useState({});
   const [toast, setToast] = useState("");
 
+  /* products keep the order written in nutsData.js (dry fruits first, then nuts) */
   const products = useMemo(() => {
     if (!activeType) return NUTS_PRODUCTS;
     return NUTS_PRODUCTS.filter((p) => TYPES[activeType].test.test(p.id.toLowerCase()));
@@ -119,7 +120,6 @@ export default function Nuts() {
     if (reduce) return undefined;
 
     const ctx = gsap.context(() => {
-      // hero headline: words slide up out of their masks
       gsap.from(".nx-hero-title .nx-word-in", {
         yPercent: 110,
         duration: 1.1,
@@ -137,7 +137,6 @@ export default function Nuts() {
       });
       gsap.from(".nx-stage-inner", { scale: 0.9, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
 
-      // floating nuts and dust: loops that never hide anything
       gsap.utils.toArray(".nx-cut").forEach((el, i) => {
         gsap.to(el, {
           y: i % 2 ? 16 : -16,
@@ -159,7 +158,6 @@ export default function Nuts() {
         });
       });
 
-      // one scroll reveal: the category cards
       gsap.from(".nx-cat", {
         y: 40,
         opacity: 0,
